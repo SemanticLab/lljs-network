@@ -444,6 +444,10 @@ kbd {
   background: #84b4a8;
   border-color: #416f66;
 }
+.dot.performer {
+  background: #b3a9da;
+  border-color: #6a5f9b;
+}
 .dot.shrine {
   border-radius: 1px;
   transform: rotate(45deg);
@@ -480,6 +484,9 @@ kbd {
 }
 .class-label.musician {
   color: #3c6a61;
+}
+.class-label.performer {
+  color: #5a4f8c;
 }
 .record-title {
   font: 500 2.25rem/1.02 var(--serif);
@@ -651,6 +658,11 @@ footer i svg {
   border-color: #be8f7e;
   color: #7c4a38;
 }
+.avatar.performer {
+  background: #e6e2f3;
+  border-color: #a79fce;
+  color: #4f4680;
+}
 .avatar.shrine {
   border-radius: 3px;
   background: #efdfb8;
@@ -764,6 +776,15 @@ footer a {
   align-items: center;
   gap: 6px;
   text-decoration: none;
+}
+footer .also {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+}
+footer .also a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 footer a:hover {
   text-decoration: underline;
@@ -1071,6 +1092,9 @@ dialog::backdrop {
 .map-name.interviewee {
   fill: #f4bfaf;
 }
+.map-name.performer {
+  fill: #d5cdf0;
+}
 .map-name:hover,
 .hover-label {
   fill: #fff9d5;
@@ -1244,4 +1268,35 @@ dialog::backdrop {
   #shrine-list a {
     font-size: 0.85rem;
   }
+}
+
+/* Newspaper sources: a summary of the item, or the advertisement as printed. */
+.press-note {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6b5a2c;
+}
+.press-summary {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  line-height: 1.5;
+}
+.press-summary li {
+  margin: 4px 0;
+}
+.press-ad {
+  display: block;
+  margin: 0 0 10px;
+}
+.press-ad img {
+  display: block;
+  max-width: 100%;
+  max-height: 340px;
+  border: 1px solid #c9c4ad;
+  background: #fff;
+}
+.passage-body .record-link + .record-link {
+  margin-left: 14px;
 }

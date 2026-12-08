@@ -1,6 +1,6 @@
 "use strict";
 
-const { nodes, edges, passages } = window.JAZZ_NETWORK;
+const { nodes, edges, passages, press = {} } = window.JAZZ_NETWORK;
 const byId = new Map(nodes.map((n) => [n.id, n]));
 const neighbors = new Map(nodes.map((n) => [n.id, new Map()]));
 const pairs = new Map();
@@ -9,11 +9,13 @@ const className = {
   interviewee: "Interviewee",
   shrine: "Jazz shrine",
   musician: "Musician",
+  performer: "Performer",
 };
 const colors = {
   interviewee: "#e6a18c",
   shrine: "#e4bc70",
   musician: "#89b9ae",
+  performer: "#b3a9da",
 };
 const priority = [
   "performed at",
@@ -99,7 +101,7 @@ const avatar = (n, big = false) =>
   (big ? " big" : "") +
   '">' +
   (n.photo
-    ? '<img src="' + esc(n.photo) + '" alt="">'
+    ? '<img src="' + esc(n.photo) + '" alt="" loading="lazy">'
     : n.type === "shrine"
     ? inlineIcon("building")
     : esc(initials(n))) +
@@ -141,7 +143,9 @@ function focusOrder(id) {
   const items = orderOf(id);
   if (byId.get(id).type !== "shrine") return items;
   const first = items.filter((i) => byId.get(i).type === "interviewee");
-  const second = items.filter((i) => byId.get(i).type === "musician");
+  const second = items.filter(
+    (i) => !["interviewee", "shrine"].includes(byId.get(i).type)
+  );
   const result = [];
   for (let i = 0; i < Math.max(first.length, second.length); i++) {
     if (first[i]) result.push(first[i]);
@@ -322,7 +326,12 @@ function nodeShape(parent, n, x, y, center, defs, topName = false) {
           cx: 0,
           cy: 0,
           r,
-          fill: n.type === "interviewee" ? "#694c41" : "#34544f",
+          fill:
+            n.type === "interviewee"
+              ? "#694c41"
+              : n.type === "performer"
+              ? "#4b4768"
+              : "#34544f",
         },
         g
       );
@@ -637,7 +646,7 @@ const labelOrder = [];
 const byDegree = (a, b) =>
   neighbors.get(b.id).size - neighbors.get(a.id).size ||
   a.name.localeCompare(b.name);
-const cohorts = ["shrine", "interviewee", "musician"].map((type) =>
+const cohorts = ["shrine", "interviewee", "musician", "performer"].map((type) =>
   nodes.filter((n) => n.type === type).sort(byDegree)
 );
 for (let i = 0; i < Math.max(...cohorts.map((group) => group.length)); i++) {
@@ -961,6 +970,26 @@ function recordDetails(n) {
     if (n.aliases.length) facts.push(["Also known as", n.aliases.join(", ")]);
     if (n.start.length) facts.push(["Start year", n.start.join(", ")]);
     if (n.end.length) facts.push(["End year", n.end.join(", ")]);
+    if (n.press && n.press.items)
+      facts.push([
+        "In the press",
+        [
+          n.press.from
+            ? n.press.from === n.press.to
+              ? n.press.from
+              : n.press.from + "–" + n.press.to
+            : "",
+          n.press.performers
+            ? n.press.performers +
+              (n.press.performers === 1 ? " performer" : " performers") +
+              " named"
+            : "",
+          n.press.items +
+            (n.press.items === 1 ? " newspaper item" : " newspaper items"),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      ]);
     if (facts.length)
       html +=
         '<dl class="facts">' +
@@ -986,6 +1015,7 @@ function recordDetails(n) {
   }
   html +=
     '<div class="source-links">' +
+    (n.timeline ? link(n.timeline, "Timeline of this shrine") : "") +
     link(itemUrl(n.id), "Wikibase record") +
     (n.credit ? link(n.credit, "Portrait source") : "") +
     (n.wikidata
@@ -1002,25 +1032,66 @@ function recordDetails(n) {
     "</div></div>";
   return html;
 }
+// An interview passage is given in full. A newspaper item is in copyright, so what is shown is the
+// summary held on the wikibase; an advertisement is given as printed, with its image.
 function passageBody(block) {
-  const [id, name] = block;
+  const [id, name] = block,
+    item = press[id];
+  if (!item)
+    return (
+      "<blockquote>" +
+      esc(passages[id] || "Passage text is unavailable for this block.") +
+      "</blockquote>" +
+      link(itemUrl(id), name)
+    );
+  const lines = (passages[id] || "")
+    .split("\n")
+    .map((line) => line.replace(/^- /, "").trim())
+    .filter(Boolean);
   return (
-    "<blockquote>" +
-    esc(passages[id] || "Passage text is unavailable for this block.") +
-    "</blockquote>" +
-    link(itemUrl(id), name)
+    '<p class="press-note">' +
+    (item.img
+      ? "Newspaper advertisement"
+      : "Newspaper item, summarised for the project") +
+    "</p>" +
+    (item.img
+      ? '<a class="press-ad" href="' +
+        esc(item.img) +
+        '" target="_blank" rel="noreferrer"><img loading="lazy" alt="The advertisement as printed" src="' +
+        esc(item.img) +
+        '"></a>'
+      : "") +
+    (lines.length
+      ? item.img
+        ? "<blockquote>" + lines.map(esc).join("<br>") + "</blockquote>"
+        : '<ul class="press-summary">' +
+          lines.map((line) => "<li>" + esc(line) + "</li>").join("") +
+          "</ul>"
+      : item.img
+      ? ""
+      : '<p class="unreferenced">No summary is held for this item.</p>') +
+    link(itemUrl(id), name) +
+    (item.url ? link(item.url, "The page at its source") : "")
   );
 }
 function passageReader(r, index) {
   if (!r.blocks.length)
     return (
-      '<p class="unreferenced">This statement has no cited transcript block.</p>' +
+      '<p class="unreferenced">This statement cites no interview passage or newspaper item.</p>' +
       link(itemUrl(r.source) + "#" + r.pid, "Wikibase statement")
     );
-  let controls = '<span class="minihead">Transcript passage</span>';
+  const papers = r.blocks.filter(([id]) => press[id]).length;
+  let controls =
+    '<span class="minihead">' +
+    (!papers
+      ? "Transcript passage"
+      : papers === r.blocks.length
+      ? "Newspaper source"
+      : "Sources") +
+    "</span>";
   if (r.blocks.length > 1) {
     controls +=
-      '<select aria-label="Choose a cited transcript passage" data-passage="' +
+      '<select aria-label="Choose a cited source" data-passage="' +
       index +
       '">' +
       r.blocks
@@ -1384,6 +1455,7 @@ function directoryFilters() {
     ["interviewee", "Interviewees"],
     ["shrine", "Shrines"],
     ["musician", "Musicians"],
+    ["performer", "Performers"],
   ]
     .map(
       ([v, s]) =>
